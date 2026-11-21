@@ -17,7 +17,12 @@
     loader.systemd-boot.enable = true;
     loader.efi.canTouchEfiVariables = true;
     kernelPackages = pkgs.linuxPackages_latest;
-    kernelParams = [ "amdgpu.dcdebugmask=0x10" "amdgpu.abmlevel=0" ];
+    kernelParams = [
+      "amdgpu.dcdebugmask=0x10"
+      "amdgpu.abmlevel=0"
+      # WD SN7100 can lose interrupts after s2idle resume; skip its deepest idle state
+      "nvme_core.default_ps_max_latency_us=25000"
+    ];
     # zram swap is cheap, so prefer it over evicting file cache
     kernel.sysctl."vm.swappiness" = 180;
   };
@@ -53,6 +58,12 @@
     fwupd.enable = true;
   };
 
+  # disk health monitoring; desktop popup on SMART warnings
+  services.smartd = {
+    enable = true;
+    notifications.systembus-notify.enable = true;
+  };
+
   services.pipewire = {
     enable = true;
     alsa.enable = true;
@@ -63,6 +74,13 @@
   services.printing = {
     enable = true;
     drivers = [ pkgs.brlaser ];
+  };
+
+  # Driverless (IPP-over-USB) printing for the Brother DCP-L2640DW
+  services.ipp-usb.enable = true;
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
   };
 
   services.logind.settings.Login = {
@@ -91,6 +109,7 @@
     vim
     git
     dig
+    smartmontools
     android-tools
     alacritty
     google-chrome
