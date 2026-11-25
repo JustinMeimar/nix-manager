@@ -11,4 +11,7 @@ switch-pi:
 switch-bee:
     sudo nixos-rebuild switch --flake path:.#bee
 
+switch-buildmonkey:
+    home-manager switch --flake path:.#buildmonkey
+
 alias rebuild-bee := switch-bee

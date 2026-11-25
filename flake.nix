@@ -59,6 +59,17 @@
         import ./shells { inherit pkgs; };
 
     in {
+      homeConfigurations.buildmonkey = home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          system = "x86_64-linux";
+          config.allowUnfree = true;
+        };
+        modules = [
+          nixvim.homeModules.nixvim
+          ./hosts/buildmonkey/home.nix
+        ];
+      };
+
       nixosConfigurations = {
         "ubik" = mkSystem "x86_64-linux" [
           ./hosts/ubik/configuration.nix
