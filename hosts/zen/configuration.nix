@@ -47,6 +47,7 @@
   };
  
   services = {
+    flatpak.enable = true;
     pulseaudio.enable = false;
     tailscale.enable = true;
     xserver.enable = true;

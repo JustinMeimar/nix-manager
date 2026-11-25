@@ -17,5 +17,5 @@ lines = 40
 size = 16.0
 
 [window]
-decorations = "None"
+decorations = "Full"
 padding = { x = 4, y = 4 }
