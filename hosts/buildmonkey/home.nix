@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ ... }:
 
 {
   imports = [
@@ -25,8 +25,6 @@
       email = "meimar@ualberta.ca";
     };
   };
-
-  programs.ssh.settings."github.com".IdentityFile = lib.mkForce "~/.ssh/id_ed25519";
 
   # Ubuntu's login shell also needs the Nix profile for non-interactive SSH commands.
   programs.zsh.envExtra = ''
