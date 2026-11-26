@@ -6,7 +6,7 @@
 }:
 let
   shell = import ../../modules/programs/zsh/settings.nix;
-  sshHosts = import ../../modules/programs/ssh-hosts.nix { inherit lib; };
+  sshHosts = (import ../../modules/programs/ssh.nix { inherit lib; }).programs.ssh.settings;
   sshConfig = lib.concatStringsSep "\n" (
     lib.mapAttrsToList (
       name: host:
