@@ -33,6 +33,12 @@
 
   programs.delta.enable = false;
 
+  # lean4 is ~3 GiB, so only zen gets it
+  programs.nixvim.plugins.lean = {
+    enable = true;
+    settings.mappings = true;
+  };
+
   programs.plasma = {
     enable = true;
     overrideConfig = false;

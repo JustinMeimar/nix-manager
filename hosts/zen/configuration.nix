@@ -1,7 +1,5 @@
 { config, lib, pkgs, modulesPath, ... }: {
 
-  imports = [ ../../modules/services/ollama.nix ];
-
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   nixpkgs.config.permittedInsecurePackages = [
@@ -102,7 +100,10 @@
   
   programs.steam.enable = true;
   programs.zsh.enable = true;
-  virtualisation.docker.enable = true;
+  virtualisation.docker = {
+    enable = true;
+    enableOnBoot = false; # socket-activated on first use
+  };
   programs.nix-ld.enable = true;
 
   environment.systemPackages = with pkgs; [

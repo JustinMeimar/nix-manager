@@ -49,7 +49,10 @@
     extraGroups = [ "wheel" "networkmanager" "video" "docker" ];
     shell = pkgs.zsh;
   };
-  virtualisation.docker.enable = true;
+  virtualisation.docker = {
+    enable = true;
+    enableOnBoot = false; # socket-activated on first use
+  };
   programs.zsh.enable = true;
   programs.steam.enable = true;
   programs.firefox.enable = true;

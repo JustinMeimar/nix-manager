@@ -74,6 +74,10 @@
       "docker"
     ];
     shell = pkgs.zsh;
+    # ~/.ssh/justin-bee on zen
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDw5DiSt0QWxmfAVqOMRpnCzcoPtvrB+5EBukKI+R9EH meimar@ualberta.ca"
+    ];
   };
 
   programs.zsh.enable = true;
@@ -81,8 +85,11 @@
   # SSH service
   services.openssh = {
     enable = true;
-    settings.PasswordAuthentication = true;
-    settings.PermitRootLogin = "yes";
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
   };
 
   services.beefarm = {
@@ -90,7 +97,10 @@
     domain = "justinmeimar.com";
   };
   
-  virtualisation.docker.enable = true;
+  virtualisation.docker = {
+    enable = true;
+    enableOnBoot = false; # socket-activated on first use
+  };
 
   # Firewall
   networking.firewall = {
