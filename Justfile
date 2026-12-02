@@ -1,9 +1,9 @@
 
 switch-ubik:
-    sudo nixos-rebuild switch --flake path:.#ubik
+    sudo nixos-rebuild switch --flake path:$HOME/nix-manager#zen
 
 switch-zen:
-    sudo nixos-rebuild switch --flake path:.#zen
+    sudo nixos-rebuild switch --flake path:$HOME/nix-manager#zen
 
 switch-pi:
     sudo nixos-rebuild switch --flake .#pi
