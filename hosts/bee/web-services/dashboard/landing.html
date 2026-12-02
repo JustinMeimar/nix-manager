@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beefarm Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #edf0df;
+      --face: #e8eadb;
+      --white: #fffef2;
+      --shadow: #9aab90;
+      --edge: #424f44;
+      --ink: #202b25;
+      --lime: #c5ff74;
+      font: 13px/1.4 Verdana, Geneva, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(90deg, #78866b20 1px, transparent 1px),
+        linear-gradient(#78866b20 1px, transparent 1px),
+        radial-gradient(circle, #74816550 1px, transparent 1px);
+      background-size: 16px 16px, 16px 16px, 4px 4px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+      padding: 9px;
+    }
+    article, .report-info {
+      border: 1px solid var(--edge);
+      background: var(--face);
+      box-shadow: inset 1px 1px var(--white), inset -1px -1px var(--shadow), 2px 2px #424f443d;
+    }
+    article {
+      position: relative;
+      min-width: 0;
+      padding: 4px;
+    }
+    .report-bar, .info-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--edge);
+      background:
+        repeating-linear-gradient(0deg, #31483240 0 1px, transparent 1px 3px),
+        linear-gradient(#bdd2a1, #e5eccf);
+    }
+    .report-bar { margin-bottom: 3px; }
+    .report-caption {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      padding-inline-start: 4px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: bold 11px/16px Tahoma, Verdana, sans-serif;
+      text-shadow: 1px 1px var(--white);
+    }
+    .report-bar > :is(a, button) { flex-shrink: 0; }
+    .report-link, button {
+      display: inline-block;
+      border: 1px solid var(--edge);
+      border-radius: 0;
+      padding: 2px 7px;
+      box-shadow: inset 1px 1px var(--white), inset -1px -1px var(--shadow);
+      color: inherit;
+      background: var(--face);
+      font: bold 11px/16px Tahoma, Verdana, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .report-link:hover, button:hover, button[aria-expanded="true"] { background: var(--lime); }
+    .report-link:active, button:active {
+      box-shadow: inset 1px 1px var(--shadow), inset -1px -1px var(--white);
+    }
+    :is(a, button):focus-visible {
+      outline: 2px solid #174e92;
+      outline-offset: 1px;
+    }
+    .report-preview {
+      display: block;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: 1px solid var(--edge);
+      box-shadow: 0 0 0 1px var(--lime);
+      background: repeating-linear-gradient(135deg, #202820 0 4px, #29352a 4px 8px);
+    }
+    iframe {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 250%;
+      height: 250%;
+      border: 0;
+      transform: scale(.4);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+    .report-info {
+      position: absolute;
+      z-index: 1;
+      inset-inline-start: 9px;
+      inset-block-end: 9px;
+      width: min(25rem, calc(100% - 18px));
+      padding: 3px;
+    }
+    .info-bar {
+      justify-content: space-between;
+      color: #f7ffed;
+      background:
+        repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 3px),
+        linear-gradient(90deg, #243a2e, #54704d);
+      padding-inline-start: 6px;
+      font: bold 11px/16px Tahoma, Verdana, sans-serif;
+    }
+    .info-bar button { color: var(--ink); }
+    .report-fields {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 6px 10px;
+      max-height: 6em;
+      overflow: auto;
+      margin: 3px 0 0;
+      padding: 7px;
+      background: #fffff4;
+      border: 1px solid var(--shadow);
+      overflow-wrap: anywhere;
+      font-size: 11px;
+    }
+    dt { font-weight: bold; }
+    dd { margin: 0; }
+    .report-description { white-space: pre-line; }
+    @media (max-width: 65rem) {
+      main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 40rem) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main id="reports" aria-label="Reports"></main>
+  <script>
+    const reports = document.querySelector('#reports');
+    const excludedReports = new Set([
+      '0-1-baseline-cache-simulation.html',
+      '1-0-monomorphic-baseline-results.html',
+      'sample.html',
+    ]);
+    const defaultDescriptions = new Map([
+      ['index.html', 'How fused stubs stack up against regular IC chains.'],
+      ['stitchmonkey.html', 'How fused stubs stack up against regular IC chains.'],
+      ['0-8-super-stub-regions.html', 'Where Baseline inline caches could be fused.'],
+      ['0-5-ion-template-recurrence.html', 'How often Ion compiles the same template again.'],
+      ['0-6-ion-tempalte-implied-savings.html', 'How much time an Ion template cache could save.'],
+      ['0-7-dispatch-predicition.html', 'How well different predictors pick the right Ion template.'],
+    ]);
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+    async function loadDescription(name, description) {
+      const response = await fetch('/' + encodeURIComponent(name), { cache: 'no-cache' });
+      if (!response.ok) return;
+      const text = (await response.text()).trim();
+      if (text) description.textContent = text;
+    }
+
+    async function loadReports() {
+      const response = await fetch('/_reports/', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Could not read report directory');
+      const entries = await response.json();
+      const fileNames = new Set(entries.filter(entry => entry.type === 'file').map(entry => entry.name));
+      // The old upload stays visible until StitchMonkey has been published under its own name.
+      const hasNamedStitchMonkey = fileNames.has('stitchmonkey.html');
+      const files = entries
+        .filter(({ type, name }) => type === 'file' && /\.html?$/i.test(name) && !excludedReports.has(name))
+        .filter(({ name }) => name !== 'index.html' || !hasNamedStitchMonkey)
+        .map(({ name, mtime }) => ({ name, updated: new Date(mtime) }))
+        .sort((a, b) => (b.updated - a.updated) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+      for (const { name, updated } of files) {
+        const card = document.createElement('article');
+        const frame = document.createElement('iframe');
+        const bar = document.createElement('div');
+        const caption = document.createElement('span');
+        const link = document.createElement('a');
+        const details = document.createElement('button');
+        const info = document.createElement('section');
+        const infoBar = document.createElement('div');
+        const close = document.createElement('button');
+        const fields = document.createElement('dl');
+        const title = document.createElement('dd');
+        const date = document.createElement('dd');
+        const description = document.createElement('dd');
+        const basename = name.replace(/\.html?$/i, '');
+        const descriptionName = basename + '.txt';
+        const url = '/' + encodeURIComponent(name);
+
+        const previewLink = document.createElement('a');
+        previewLink.className = 'report-preview';
+        previewLink.href = url;
+        previewLink.tabIndex = -1;
+        previewLink.setAttribute('aria-hidden', 'true');
+
+        bar.className = 'report-bar';
+        caption.className = 'report-caption';
+        link.className = 'report-link';
+        link.href = url;
+        link.textContent = 'Open ▸';
+        details.type = 'button';
+        details.textContent = 'Details';
+        details.setAttribute('aria-controls', 'details-' + encodeURIComponent(name));
+        details.setAttribute('aria-expanded', 'false');
+        bar.append(caption, details, link);
+
+        info.className = 'report-info';
+        info.id = 'details-' + encodeURIComponent(name);
+        info.hidden = true;
+        info.setAttribute('aria-label', 'Properties');
+        infoBar.className = 'info-bar';
+        close.type = 'button';
+        close.textContent = '×';
+        close.setAttribute('aria-label', 'Close details');
+        infoBar.append('Properties', close);
+
+        function setTitle(name) {
+          caption.textContent = name;
+          caption.title = name;
+          title.textContent = name;
+          link.setAttribute('aria-label', 'Open ' + name);
+          details.setAttribute('aria-label', 'Details for ' + name);
+        }
+
+        setTitle(basename.replace(/[-_]+/g, ' '));
+        date.textContent = 'Unknown';
+        if (Number.isFinite(updated.getTime())) {
+          const time = document.createElement('time');
+          time.dateTime = updated.toISOString();
+          time.textContent = dateFormat.format(updated);
+          date.replaceChildren(time);
+        }
+        description.className = 'report-description';
+        description.textContent = defaultDescriptions.get(name) ?? 'No description yet.';
+        fields.className = 'report-fields';
+        for (const [label, value] of [['Name', title], ['Date', date], ['Description', description]]) {
+          const term = document.createElement('dt');
+          term.textContent = label;
+          fields.append(term, value);
+        }
+        info.append(infoBar, fields);
+
+        let pinned = false;
+        function showDetails(show) {
+          info.hidden = !show;
+          details.setAttribute('aria-expanded', String(show));
+        }
+
+        details.addEventListener('click', () => {
+          pinned = info.hidden;
+          showDetails(pinned);
+        });
+        function dismissDetails() {
+          pinned = false;
+          if (info.contains(document.activeElement)) details.focus();
+          showDetails(false);
+        }
+        close.addEventListener('click', dismissDetails);
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && !info.hidden) dismissDetails();
+        });
+        previewLink.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'mouse') showDetails(true);
+        });
+        card.addEventListener('pointerleave', event => {
+          if (event.pointerType === 'mouse' && !pinned && !info.contains(document.activeElement)) showDetails(false);
+        });
+        info.addEventListener('focusout', event => {
+          if (!pinned && !info.contains(event.relatedTarget) && !card.matches(':hover')) showDetails(false);
+        });
+
+        if (fileNames.has(descriptionName)) {
+          loadDescription(descriptionName, description).catch(error => console.error(error));
+        }
+
+        frame.setAttribute('aria-hidden', 'true');
+        frame.inert = true;
+        frame.tabIndex = -1;
+        frame.loading = 'lazy';
+        frame.addEventListener('load', () => {
+          const reportTitle = frame.contentDocument?.title.trim();
+          if (reportTitle) setTitle(reportTitle);
+        });
+        frame.src = url;
+        previewLink.append(frame);
+        card.append(bar, previewLink, info);
+        reports.append(card);
+      }
+    }
+
+    loadReports().catch(error => console.error(error));
+  </script>
+</body>
+</html>

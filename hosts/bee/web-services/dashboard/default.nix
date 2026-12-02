@@ -11,6 +11,19 @@ in
         autoindex on;
         disable_symlinks on;
       '';
+      locations."= /".extraConfig = ''
+        index /_dashboard-landing.html;
+      '';
+      locations."= /_dashboard-landing.html".extraConfig = ''
+        internal;
+        alias ${./landing.html};
+      '';
+      locations."= /_reports/".extraConfig = ''
+        alias ${root}/;
+        # Skip the usual index.html lookup so every report appears in the listing.
+        index .dashboard-directory-listing;
+        autoindex_format json;
+      '';
     })
   ];
 
